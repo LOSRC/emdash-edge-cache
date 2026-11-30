@@ -207,6 +207,46 @@ describe('never-cached paths', () => {
   })
 })
 
+/**
+ * A route that sets its own hint, as EmDash 1.6.0's media routes and a 404 with a cache hint do.
+ * The double keeps Astro's rule: `set(false)` switches the cache off, and any later `set(hint)`
+ * switches it back on. So only the middleware's call after the route can cancel the hint.
+ */
+describe('a route that sets its own hint', () => {
+  async function finalState(url: string, route: (cache: { set(v: unknown): void }) => Response) {
+    let on = true
+    const cache = { set: (value: unknown) => void (on = value !== false) }
+    await createEdgeCacheMiddleware(config)(
+      { url: new URL(url), cookies: { get: () => undefined }, cache },
+      async () => route(cache),
+    )
+    return on ? 'cached' : 'off'
+  }
+
+  const yearLong = { maxAge: 31536000, tags: ['emdash:media:a.jpg'] }
+
+  const mediaUrls = [
+    'https://example.com/_image?href=x',
+    'https://example.com/_emdash/api/media/file/a.jpg',
+  ]
+
+  it.each(mediaUrls)('cancels the year-long media hint on %s', async (url) => {
+    const state = await finalState(url, (cache) => {
+      cache.set(yearLong)
+      return new Response('img')
+    })
+    expect(state).toBe('off')
+  })
+
+  it('cancels a 404 page’s own 60-second hint', async () => {
+    const state = await finalState('https://example.com/missing', (cache) => {
+      cache.set({ maxAge: 60, tags: ['pages'] })
+      return new Response('nope', { status: 404 })
+    })
+    expect(state).toBe('off')
+  })
+})
+
 describe('statuses', () => {
   it.each([301, 302, 404, 500])('%i is kept out of the edge and browsers', async (status) => {
     const { response, events } = await run(
