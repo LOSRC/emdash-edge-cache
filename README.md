@@ -48,7 +48,7 @@ Tested with pnpm 11.28.4, with an empty store so `prepare` really ran:
 
 The repository key does not change when you move to a newer commit. The tarball key has to.
 
-Peer ranges, the versions this release was written against: `emdash` 1.2.0 to 1.5.x, `astro`
+Peer ranges, the versions this release was written against: `emdash` 1.2.0 to 1.6.x, `astro`
 7.3.5 to 7.4.x, `@astrojs/cloudflare` 14.3.3 to 14.4.x. pnpm warns outside them. That is on
 purpose: check the behaviour again before you widen a range.
 
@@ -204,10 +204,11 @@ setPageCache(Astro, { isPreview, hints: [cacheHint, menu.cacheHint, settings.cac
 ```
 
 EmDash purges a page's tags when an editor publishes. It also purges `emdash:menu:<name>` when a
-menu's items change and `emdash:settings` when site settings change (seen in EmDash 1.2.0 to 1.5.0).
-Those purges reach a page only if the route passed the menu's or settings' `cacheHint`, which
-`getMenu` and `getSiteSettings` do not return: use the `...WithCacheHint` forms. A page that shows
-the menu without its hint keeps the old menu until it expires.
+menu's items change and `emdash:settings` when site settings change (seen in EmDash 1.2.0 to 1.5.0;
+the tags are unchanged in 1.6.0). Those purges reach a page only if the route passed the menu's or
+settings' `cacheHint`, which `getMenu` and `getSiteSettings` do not return: use the
+`...WithCacheHint` forms. A page that shows the menu without its hint keeps the old menu until it
+expires.
 
 `setPageCache` gives browsers `public, max-age=0, must-revalidate` (the edge keeps the page; the
 browser asks each time) and a `No-Vary-Search` header for the tracking parameters.
