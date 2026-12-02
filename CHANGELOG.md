@@ -3,6 +3,22 @@
 Every change a deploy tool should be able to require bumps the version (see "Releasing" in the
 README). Sites pin a commit; the version is what a tool compares.
 
+## 0.1.4
+
+- Supports EmDash 1.7.x: the `emdash` peer range is now `>=1.2.0 <1.8.0`. No behaviour changes.
+  Checked against 1.7.0's Cloudflare entry, cache tags and image endpoint:
+  - `createScheduledHandler()` with no options, which `Site` is given, still purges through the
+    configured cache provider (`invalidateContentTags`, unchanged from 1.6.0). The new
+    `EmDashWorker` default entrypoint and `invalidateViaDefaultEntrypoint` (#5152) are for sites
+    whose default export is EmDash's own Worker; a site behind this package's gateway keeps
+    passing EmDash's `scheduled` to `Site`, as before.
+  - The menu and settings tags (`cache/chrome-tags.ts`) and the media tag are unchanged.
+  - 1.7.0's `/_image` changes are for Node (`@astrojs/node`); the Cloudflare image endpoint is
+    not what the middleware relies on, and it still switches the cache off on `/_image` and
+    `/_emdash`.
+  - 1.7.0 keeps a route's `Cache-Control` off non-HTML responses rendered for an editor (#5091);
+    the middleware already treats an editor's render as private.
+
 ## 0.1.3
 
 - Supports EmDash 1.6.x: the `emdash` peer range is now `>=1.2.0 <1.7.0`. No behaviour changes.
