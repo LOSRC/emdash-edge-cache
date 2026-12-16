@@ -3,6 +3,15 @@
 Every change a deploy tool should be able to require bumps the version (see "Releasing" in the
 README). Sites pin a commit; the version is what a tool compares.
 
+## 0.1.5
+
+- `createGateway` takes an optional second argument, `{ preCache }`: a hook that sees each request
+  before the cache, as it came in (tracking parameters still on), with the Worker's `env` and
+  `ctx`. It returns a `Response` to serve (a `www` to apex redirect, say) or nothing to let the
+  request through to `Site`. A response it returns is served as it is: the gateway is uncached, so
+  it is never stored, and `Site` is not asked. Exports `GatewayOptions`, `PreCacheHook` and
+  `PreCacheResult` types from `/worker`. A site that passes no options behaves exactly as before.
+
 ## 0.1.4
 
 - Supports EmDash 1.7.x: the `emdash` peer range is now `>=1.2.0 <1.8.0`. No behaviour changes.
