@@ -16,4 +16,10 @@ export type {
 } from './site.ts'
 
 export { createGateway, throughGateway } from './gateway.ts'
-export type { SiteFetcher, SiteStub } from './gateway.ts'
+export type {
+  GatewayOptions,
+  PreCacheHook,
+  PreCacheResult,
+  SiteFetcher,
+  SiteStub,
+} from './gateway.ts'

@@ -291,4 +291,89 @@ describe('createGateway', () => {
     expect(await response.text()).toBe('from site')
     expect(calls.fetched).toHaveLength(1)
   })
+
+  describe('a pre-cache hook', () => {
+    const call = (handler: ExportedHandler, ctx: ExecutionContext, url: string) =>
+      handler.fetch!(new Request(url) as IncomingRequest, {}, ctx)
+
+    it('serves the response it returns, without asking Site', async () => {
+      const { calls, ctx } = context()
+      const handler = createGateway(
+        {},
+        {
+          preCache: (request) => {
+            const url = new URL(request.url)
+            if (url.hostname !== 'www.example.com') return undefined
+            url.hostname = 'example.com'
+            return Response.redirect(url.href, 301)
+          },
+        },
+      )
+      const response = await call(handler, ctx, 'https://www.example.com/about')
+      expect(response.status).toBe(301)
+      expect(response.headers.get('Location')).toBe('https://example.com/about')
+      expect(calls.fetched).toEqual([])
+    })
+
+    it('lets the request through when it returns nothing', async () => {
+      const { calls, ctx } = context()
+      const handler = createGateway({}, { preCache: () => undefined })
+      const response = await call(handler, ctx, `${BASE}/about?utm_source=news`)
+      expect(await response.text()).toBe('from site')
+      expect(calls.fetched.map((request) => request.url)).toEqual([`${BASE}/about`])
+    })
+
+    it('can answer asynchronously', async () => {
+      const { calls, ctx } = context()
+      const handler = createGateway(
+        {},
+        { preCache: async () => new Response('from hook', { status: 410 }) },
+      )
+      const response = await call(handler, ctx, `${BASE}/gone`)
+      expect(response.status).toBe(410)
+      expect(await response.text()).toBe('from hook')
+      expect(calls.fetched).toEqual([])
+    })
+
+    it('sees the request as it came in, tracking parameters and all', async () => {
+      const { ctx } = context()
+      const seen: string[] = []
+      const handler = createGateway(
+        {},
+        {
+          preCache: (request) => {
+            seen.push(request.url)
+          },
+        },
+      )
+      await call(handler, ctx, `${BASE}/about?utm_source=news`)
+      expect(seen).toEqual([`${BASE}/about?utm_source=news`])
+    })
+
+    it('is given the Worker’s env and ctx', async () => {
+      const { ctx } = context()
+      const env = { SITE_HOST: 'example.com' }
+      let given: unknown[] = []
+      const handler = createGateway<typeof env>(
+        {},
+        {
+          preCache: (_request, ...rest) => {
+            given = rest
+          },
+        },
+      )
+      await handler.fetch!(new Request(`${BASE}/`) as IncomingRequest, env, ctx)
+      expect(given).toEqual([env, ctx])
+      expect(given[0]).toBe(env)
+      expect(given[1]).toBe(ctx)
+    })
+
+    it('serves a response it returns as it is, whatever Site would add', async () => {
+      const { ctx } = context()
+      const handler = createGateway({}, { preCache: () => new Response('hook') })
+      const response = await call(handler, ctx, 'https://example.workers.dev/_image?url=%2Fa.png')
+      expect(response.headers.get('X-Robots-Tag')).toBeNull()
+      expect(response.headers.get('Cache-Control')).toBeNull()
+    })
+  })
 })

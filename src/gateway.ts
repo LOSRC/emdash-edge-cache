@@ -78,19 +78,46 @@ export async function throughGateway(request: Request, site: SiteFetcher): Promi
 }
 
 /**
+ * What a pre-cache hook may return: a response to serve, or nothing to let the request through.
+ */
+export type PreCacheResult = Response | null | undefined | void
+
+/**
+ * A hook that sees every request before the cache, as it came in (tracking parameters still on).
+ * Return a response (a `www` to apex redirect, say) to serve it; return nothing to let the request
+ * go on through the gateway to `Site`. The gateway is uncached, so a response returned here is
+ * never stored.
+ */
+export type PreCacheHook<Env = unknown> = (
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+) => PreCacheResult | Promise<PreCacheResult>
+
+/** The second argument of `createGateway`. A site that passes none gets the gateway unchanged. */
+export interface GatewayOptions<Env = unknown> {
+  preCache?: PreCacheHook<Env>
+}
+
+/**
  * The Worker's default export: the handler it was given, with `fetch` sent through the gateway to
  * `ctx.exports.Site` and `scheduled` handed to `Site.runScheduled`, so scheduled work runs inside
  * `Site`, where EmDash's runtime lives. `ctx.exports` is read structurally, so this works with
- * any site's generated types.
+ * any site's generated types. `options.preCache` runs first on every `fetch`; a response it returns
+ * is served as it is, and `Site` is not asked.
  */
 export function createGateway<Env = unknown>(
   handler: ExportedHandler<Env> = {},
+  options: GatewayOptions<Env> = {},
 ): ExportedHandler<Env> {
+  const { preCache } = options
   const siteOf = (ctx: ExecutionContext) =>
     (ctx as unknown as { exports: { Site: SiteStub } }).exports.Site
   return {
     ...handler,
-    fetch(request, _env, ctx) {
+    async fetch(request, env, ctx) {
+      const early = await preCache?.(request, env, ctx)
+      if (early) return early
       return throughGateway(request, siteOf(ctx))
     },
     async scheduled(controller, _env, ctx) {

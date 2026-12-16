@@ -19,6 +19,7 @@ What the package does:
 | Private renders | The admin, `?_preview`, the toolbar's `?_edit` render, the `emdash-edit-mode=true` cookie and signed-in visitors all get `private, no-store`, and stay out of the edge cache. | middleware |
 | Never-cached paths | `/_emdash` and `/_image` (so no page rule can catch them), plus EmDash's untagged `/robots.txt`, `/sitemap.xml` and `/sitemap-*.xml`, plus the site's own. A trailing slash makes no difference, to paths or prefixes (`/cart/` is `/cart`), because Astro serves both from one page while the cache keys them apart. A site that serves its own tagged sitemap shard opts in with a rule for that exact path. | middleware |
 | `noindex` | `X-Robots-Tag: noindex, nofollow` on any `*.workers.dev` address, added after the cache so it never reaches a page cached for the real domain. | gateway |
+| Early answers | An optional `preCache` hook given to `createGateway` runs first on every request, and may answer it (a `www` redirect) before the cache. | gateway |
 | Crons | The gateway's `scheduled` calls `Site.runScheduled`, because purges reach only the cache of the entrypoint that makes them. EmDash's sweep runs there and is awaited. | gateway, `Site` |
 
 ## Install
@@ -139,6 +140,22 @@ export class Site extends createSite<Env>({ handler, scheduled: createScheduledH
 
 /** The uncached gateway in front of it. */
 export default createGateway<Env>(handler)
+```
+
+A site that must answer some requests before the cache (a `www` to apex redirect) passes a
+pre-cache hook as the second argument. It sees the request as it came in, and returns a response
+to serve it, or nothing to let the request through. A returned response is never cached: the
+gateway is uncached, and `Site` is not asked.
+
+```ts
+export default createGateway<Env>(handler, {
+  preCache(request) {
+    const url = new URL(request.url)
+    if (url.hostname !== 'www.example.com') return
+    url.hostname = 'example.com'
+    return Response.redirect(url.href, 301)
+  },
+})
 ```
 
 Keep `export class Site` as a class declaration in `src/worker.ts`. `ctx.exports.Site` is found by
