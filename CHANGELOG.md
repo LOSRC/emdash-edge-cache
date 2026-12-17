@@ -22,9 +22,17 @@ README). Sites pin a commit; the version is what a tool compares.
     instead of its old error. The package already gives any non-200 from `/_image` no edge
     lifetime.
   - The server-island route prefix is configurable in 7.5 (`serverIslands.routePrefix`); the
-    default is still `/_server-islands/`, and the package treats those routes as before.
+    default is still `/_server-islands/`. The package has no rule of its own for islands: the
+    default rules (`/` and `/[slug]`) never match them, since the prefix has at least one segment
+    before the island's name. A site rule written under a custom prefix would cache them.
+  - The manifest is portable in 7.5: its directories and module keys are relative and resolved
+    from `import.meta.url`, with a fallback for workerd. It touches nothing the package reads, and
+    the route-cache config passes through it unchanged, but it is the 7.5 change most likely to
+    affect a site's Worker build, so a site's after-deploy checks are the real test.
   - The rest of 7.5 (content storage, incremental builds, CSP hashes for renderer scripts, error
     page streaming) does not touch what the package relies on.
+  - Not run: no site has been built on Astro 7.5 with this package yet. The package's own tests
+    don't import Astro, so they pass on any version.
 
 ## 0.1.6
 
