@@ -3,6 +3,38 @@
 Every change a deploy tool should be able to require bumps the version (see "Releasing" in the
 README). Sites pin a commit; the version is what a tool compares.
 
+## 0.1.6
+
+- Supports EmDash 1.8.x: the `emdash` peer range is now `>=1.2.0 <1.9.0`. No behaviour changes.
+  Checked against 1.8.0's middleware, cache tags, Cloudflare entry and image endpoint:
+  - 1.8.0 adds a response baseline (#5371): a signed-in response, or one that sets an EmDash auth
+    or session cookie, goes out `private, no-store` without shared-cache headers, and EmDash's
+    route-cache opt-out (unchanged from 1.7.1) now catches the cookie-setting ones through that
+    header too. The package's middleware is registered outside EmDash's, so it runs after the
+    baseline and nothing rewrites what it sets. It stays stricter in one place: EmDash leaves a
+    signed-in `/_image` public, as the same for every viewer, and the package still marks it
+    private.
+  - The `__Host-` cookie names (#5371) don't reach the middleware: it knows a signed-in visitor by
+    `locals.user`, and the one cookie it reads by name, `emdash-edit-mode`, is not renamed. The
+    `_preview` and `_edit` parameters are unchanged.
+  - A Redirects row's destination now keeps the request's query string when it has none of its
+    own. The gateway strips tracking parameters before `Site` and puts them back on the redirect
+    without doubling them, so `/old?page=2&utm_source=x` lands on `/new?page=2&utm_source=x`
+    (before, `/new?utm_source=x`). Redirects are still never cached.
+  - The menu and settings tags (`cache/chrome-tags.ts`) and the media tag are unchanged. Purges
+    on the request path now go in batches of 100 tags (#5473); the cron's purge is unchanged.
+  - `@emdash-cms/cloudflare`'s Worker entry, `createScheduledHandler()` and its cache provider are
+    unchanged from 1.7.1.
+  - `/_image` (#5480): `@emdash-cms/cloudflare` now treats `@astrojs/cloudflare/image-service-binding`
+    as the stock service, so a site on it gets the canonical-query 301, which the package has
+    handled since 0.1.3. The middleware still switches the cache off on `/_image` and `/_emdash`.
+  - 1.8.0's manual invalidation (`emdash cache invalidate`, #5473) purges through the request's
+    cache provider inside `Site`, like an editor's publish.
+  - Not covered: 1.8.0 is built against Astro 7.5 and `@astrojs/cloudflare` 15, both outside this
+    package's ranges. EmDash itself still accepts the older ones, so a site can take 1.8.0 on
+    Astro 7.3 to 7.4 and the adapter 14.3 to 14.4, as Cradle's sites do; moving to Astro 7.5 or
+    the adapter 15 needs its own check and widening.
+
 ## 0.1.5
 
 - `createGateway` takes an optional second argument, `{ preCache }`: a hook that sees each request
