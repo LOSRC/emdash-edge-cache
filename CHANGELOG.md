@@ -3,6 +3,29 @@
 Every change a deploy tool should be able to require bumps the version (see "Releasing" in the
 README). Sites pin a commit; the version is what a tool compares.
 
+## 0.1.7
+
+- Supports Astro 7.5.x: the `astro` peer range is now `>=7.3.5 <7.6.0`. No behaviour changes.
+  The `@astrojs/cloudflare` range stays `>=14.3.3 <14.5.0`: it already takes 14.4.11, the newest
+  14.x, and 15.0 needs its own check. Checked by comparing the published builds of Astro 7.4.14
+  with 7.5.2 (and `@astrojs/runtime` 0.1.3 with 0.1.4), and `@astrojs/cloudflare` 14.4.6 with
+  14.4.11:
+  - Astro's route cache (`core/cache`: the seeded rule, `cache.set(false)`, the hints and when the
+    provider writes its headers) is unchanged apart from the in-memory provider, which now runs
+    one background revalidation per key. Cloudflare sites use the adapter's provider, not that one.
+  - The adapter's cache provider and the `Cloudflare-CDN-Cache-Control` it writes are unchanged
+    from 14.4.6 to 14.4.11. Its changes are a dev-only route match, the prerender preview's
+    `CLOUDFLARE_ENV` and the remote-image allow-list check.
+  - Middleware order and the context the middleware reads (`url`, `cookies`, `cache`, `locals`)
+    are unchanged.
+  - Astro's own image endpoint now answers a remote image it cannot fetch with a 403, 404 or 502
+    instead of its old error. The package already gives any non-200 from `/_image` no edge
+    lifetime.
+  - The server-island route prefix is configurable in 7.5 (`serverIslands.routePrefix`); the
+    default is still `/_server-islands/`, and the package treats those routes as before.
+  - The rest of 7.5 (content storage, incremental builds, CSP hashes for renderer scripts, error
+    page streaming) does not touch what the package relies on.
+
 ## 0.1.6
 
 - Supports EmDash 1.8.x: the `emdash` peer range is now `>=1.2.0 <1.9.0`. No behaviour changes.

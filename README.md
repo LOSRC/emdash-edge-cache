@@ -50,7 +50,7 @@ Tested with pnpm 11.28.4, with an empty store so `prepare` really ran:
 The repository key does not change when you move to a newer commit. The tarball key has to.
 
 Peer ranges, the versions this release was written against: `emdash` 1.2.0 to 1.8.x, `astro`
-7.3.5 to 7.4.x, `@astrojs/cloudflare` 14.3.3 to 14.4.x. pnpm warns outside them. That is on
+7.3.5 to 7.5.x, `@astrojs/cloudflare` 14.3.3 to 14.4.x. pnpm warns outside them. That is on
 purpose: check the behaviour again before you widen a range.
 
 ## What a site writes

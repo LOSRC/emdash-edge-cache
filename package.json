@@ -1,6 +1,6 @@
 {
   "name": "@losrc/emdash-edge-cache",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Edge caching for EmDash sites on Cloudflare Workers: an uncached gateway in front of a cached Site entrypoint, tracking-parameter stripping, image lifetimes, private renders and a non-200 guard",
   "license": "MIT",
   "type": "module",
@@ -42,7 +42,7 @@
   },
   "peerDependencies": {
     "@astrojs/cloudflare": ">=14.3.3 <14.5.0",
-    "astro": ">=7.3.5 <7.5.0",
+    "astro": ">=7.3.5 <7.6.0",
     "emdash": ">=1.2.0 <1.9.0"
   },
   "devDependencies": {
