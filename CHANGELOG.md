@@ -3,6 +3,27 @@
 Every change a deploy tool should be able to require bumps the version (see "Releasing" in the
 README). Sites pin a commit; the version is what a tool compares.
 
+## 0.1.6
+
+- Supports EmDash 1.8.x: the `emdash` peer range is now `>=1.2.0 <1.9.0`. No behaviour changes.
+  Checked against 1.8.0's middleware, cache tags, Cloudflare entry and image endpoint:
+  - 1.8.0 sends a signed-in response, or one that sets an EmDash auth or session cookie,
+    `private, no-store` without shared-cache headers, and keeps signed-in responses out of the
+    route cache with `cache.set(false)` (#5371). The middleware already does both for a signed-in
+    page outside `/_emdash`, so the two agree. It still does it itself, for EmDash versions in the
+    range that don't.
+  - The `__Host-` cookie names (#5371) don't reach the middleware: it knows a signed-in visitor by
+    `locals.user`, and the one cookie it reads by name, `emdash-edit-mode`, is not renamed. The
+    `_preview` and `_edit` parameters are unchanged.
+  - The menu and settings tags (`cache/chrome-tags.ts`) and the media tag are unchanged.
+    Purges of more than 100 tags now go in batches (#5473), through the same provider.
+  - `@emdash-cms/cloudflare`'s Worker entry, `createScheduledHandler()` and its cache provider are
+    unchanged from 1.7.1.
+  - 1.8.0's `/_image` changes (#5480) are about the Astro 7.5 image-service shape and media cache
+    tagging in dev; the middleware still switches the cache off on `/_image` and `/_emdash`.
+  - 1.8.0's manual invalidation (`emdash cache invalidate`, #5473) purges through the configured
+    provider, like an editor's publish.
+
 ## 0.1.5
 
 - `createGateway` takes an optional second argument, `{ preCache }`: a hook that sees each request
